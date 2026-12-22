@@ -33,8 +33,20 @@ def test_registered_under_bench() -> None:
 
 
 def test_capacity_accepts_size_suffixes() -> None:
-    args = _parse(["-i", str(FIXTURE), "--capacity", "64k", "1M"])
-    assert args.capacity == [64 * 1024, 2**20]
+    args = _parse(
+        ["-i", str(FIXTURE), "--capacity", "1", "64k", "1M", "0.5k", "1.5GiB"]
+    )
+    assert args.capacity == [1, 64 * 1024, 2**20, 512, 3 * 2**29]
+
+
+@pytest.mark.parametrize("value", ["1e309", "1e308k", "0.5", "nan", "0"])
+def test_capacity_rejects_invalid_token_budgets(
+    value: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        _parse(["-i", str(FIXTURE), "--capacity", "4", value])
+    assert exc.value.code == 2
+    assert "argument --capacity:" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("value", ["0", "-16"])

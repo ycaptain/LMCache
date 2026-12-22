@@ -33,6 +33,7 @@ import argparse
 import html
 import json
 import logging
+import math
 import struct
 
 # First Party
@@ -177,12 +178,14 @@ def parse_size(text: str) -> int:
         multiplier = _SIZE_SUFFIXES[s[-1]]
         s = s[:-1]
     try:
-        value = float(s)
+        tokens = float(s) * multiplier
     except ValueError as exc:
         raise argparse.ArgumentTypeError(f"not a size: {text!r}") from exc
-    if value <= 0:
-        raise argparse.ArgumentTypeError(f"size must be positive: {text!r}")
-    return int(value * multiplier)
+    if not math.isfinite(tokens):
+        raise argparse.ArgumentTypeError(f"size must be finite: {text!r}")
+    if tokens < 1:
+        raise argparse.ArgumentTypeError(f"size must be at least one token: {text!r}")
+    return int(tokens)
 
 
 def _attribute_value(value: dict[str, Any]) -> Any:
